@@ -3,11 +3,14 @@
 session_start();
 
 // Set theme preference
-if (isset($_GET['theme'])) {
+$theme = 'light';
+if (isset($_GET['theme']) && in_array($_GET['theme'], ['light', 'dark'], true)) {
     $_SESSION['theme'] = $_GET['theme'];
 }
 
-$theme = $_SESSION['theme'] ?? 'light';
+if (isset($_SESSION['theme']) && in_array($_SESSION['theme'], ['light', 'dark'], true)) {
+    $theme = $_SESSION['theme'];
+}
 
 // Get system information
 function getSystemInfo() {
@@ -30,15 +33,15 @@ function getSystemInfo() {
     // CPU Information
     if (file_exists('/proc/cpuinfo')) {
         $cpuinfo = file_get_contents('/proc/cpuinfo');
-        preg_match_all('/processor\s*:\s*(\d+)/', $cpuinfo, $matches);
-        $info['cpu_count'] = count($matches[1]) + 1;
-        preg_match('/model name\s*:\s*(.+)/', $cpuinfo, $matches);
+        preg_match_all('/^processor\s*:\s*(\d+)/m', $cpuinfo, $matches);
+        $info['cpu_count'] = !empty($matches[1]) ? count($matches[1]) : 1;
+        preg_match('/^model name\s*:\s*(.+)$/m', $cpuinfo, $matches);
         $info['cpu_model'] = $matches[1] ?? 'Unknown';
     }
     
     // Load Average
     $load = sys_getloadavg();
-    $info['load_average'] = $load;
+    $info['load_average'] = is_array($load) ? array_values($load) : [0, 0, 0];
     
     // Memory Information
     if (file_exists('/proc/meminfo')) {
@@ -48,7 +51,7 @@ function getSystemInfo() {
         preg_match('/MemAvailable:\s*(\d+)/', $meminfo, $matches);
         $info['memory_available'] = (int)$matches[1] * 1024;
         $info['memory_used'] = $info['memory_total'] - $info['memory_available'];
-        $info['memory_usage_percent'] = ($info['memory_used'] / $info['memory_total']) * 100;
+        $info['memory_usage_percent'] = $info['memory_total'] > 0 ? ($info['memory_used'] / $info['memory_total']) * 100 : 0;
     }
     
     // Disk Information
@@ -58,7 +61,7 @@ function getSystemInfo() {
     $info['disk_total'] = $disk_total;
     $info['disk_free'] = $disk_free;
     $info['disk_used'] = $disk_used;
-    $info['disk_usage_percent'] = ($disk_used / $disk_total) * 100;
+    $info['disk_usage_percent'] = $disk_total > 0 ? ($disk_used / $disk_total) * 100 : 0;
     
     // Network Information
     if (file_exists('/proc/net/dev')) {
