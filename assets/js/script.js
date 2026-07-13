@@ -1,21 +1,25 @@
 // Theme Management
+function applyTheme(theme) {
+    const normalizedTheme = theme === 'dark' ? 'dark' : 'light';
+
+    document.body.classList.remove('light-theme', 'dark-theme');
+    document.body.classList.add(`${normalizedTheme}-theme`);
+    localStorage.setItem('theme', normalizedTheme);
+    updateThemeButton(normalizedTheme);
+}
+
 function toggleTheme() {
-    const currentTheme = document.body.className.includes('dark-theme') ? 'dark' : 'light';
+    const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    
-    // Update body class
-    document.body.classList.remove(`${currentTheme}-theme`);
-    document.body.classList.add(`${newTheme}-theme`);
-    
-    // Save preference
-    localStorage.setItem('theme', newTheme);
-    
-    // Update button text and icon
-    updateThemeButton(newTheme);
+    applyTheme(newTheme);
 }
 
 function updateThemeButton(theme) {
     const button = document.getElementById('theme-toggle');
+    if (!button) {
+        return;
+    }
+
     if (theme === 'dark') {
         button.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
     } else {
@@ -25,13 +29,11 @@ function updateThemeButton(theme) {
 
 // Initialize theme on page load
 document.addEventListener('DOMContentLoaded', function() {
-    // Check for saved theme preference or default to 'light'
     const savedTheme = localStorage.getItem('theme');
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const theme = savedTheme || (prefersDark ? 'dark' : 'light');
-    
-    document.body.classList.add(`${theme}-theme`);
-    updateThemeButton(theme);
+
+    applyTheme(theme);
 });
 
 // Auto-refresh system information (optional)
