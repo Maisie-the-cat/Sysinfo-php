@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.2', '8.3', '8.4']
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc # 2.37.1
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Lint PHP
+        run: |
+          php -l index.php
+          php -l tests/run.php
+
+      - name: Run parser tests
+        run: php tests/run.php
+
+      - name: Check JavaScript syntax
+        run: node --check assets/js/script.js
+
+      - name: Smoke test (built-in server)
+        run: |
+          php -S 127.0.0.1:8765 -t . >/tmp/php-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/index.php >/tmp/page.html && break
+            sleep 0.5
+          done
+          grep -q 'System Information Dashboard' /tmp/page.html
+          ! grep -q 'cdnjs.cloudflare.com' /tmp/page.html
+          curl -fsS 'http://127.0.0.1:8765/index.php?format=json' >/tmp/data.json
+          php -r '$d=json_decode(file_get_contents("/tmp/data.json"),true); exit(isset($d["hostname"],$d["memory"],$d["disks"],$d["network"])?0:1);'
+          curl -fsSI http://127.0.0.1:8765/index.php | grep -qi 'content-security-policy'
+          ! curl -fsSI http://127.0.0.1:8765/index.php | grep -qi 'PHPSESSID'
