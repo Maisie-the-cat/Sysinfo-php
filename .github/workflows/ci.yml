@@ -56,3 +56,17 @@ jobs:
           php -r '$d=json_decode(file_get_contents("/tmp/data.json"),true); exit(isset($d["hostname"],$d["memory"],$d["disks"],$d["network"])?0:1);'
           curl -fsSI http://127.0.0.1:8765/index.php | grep -qi 'content-security-policy'
           ! curl -fsSI http://127.0.0.1:8765/index.php | grep -qi 'PHPSESSID'
+
+      - name: Smoke test (optional Basic auth)
+        run: |
+          hash=$(php -r "echo password_hash('secret', PASSWORD_DEFAULT);")
+          SYSINFO_AUTH_USER=admin SYSINFO_AUTH_PASSWORD_HASH="$hash" php -S 127.0.0.1:8766 -t . >/tmp/php-auth.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid' EXIT
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:8766/index.php && break
+            sleep 0.5
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8766/index.php)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -u admin:secret http://127.0.0.1:8766/index.php)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -u admin:wrong http://127.0.0.1:8766/index.php)" = "401"
