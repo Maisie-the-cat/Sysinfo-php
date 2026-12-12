@@ -220,13 +220,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Seed doughnuts from server-rendered values, then start live refresh.
     var memoryText = document.querySelector('[data-field="memory_percent_text"]');
-    if (memoryText) { setDoughnut('memory', parseFloat(memoryText.textContent) / 100); }
+    if (memoryText) { setDoughnut('memory', Number.parseFloat(memoryText.textContent) / 100); }
     var loadText = document.querySelector('[data-field="load_per_cpu_0_text"]');
-    if (loadText) { setDoughnut('load', parseFloat(loadText.textContent)); }
+    if (loadText) { setDoughnut('load', Number.parseFloat(loadText.textContent)); }
 
-    var seconds = parseInt(document.body.dataset.refreshSeconds || '5', 10);
+    var seconds = Number.parseInt(document.body.dataset.refreshSeconds || '5', 10);
     if (seconds > 0) {
-        refresh();
+        void refresh();
         setInterval(refresh, seconds * 1000);
     }
 });
